@@ -1,54 +1,25 @@
 //! The shared words of a mention, `mention.hidden` and `mention.gone`: the common set of the text module.
 //!
-//! Pattern: Value Object over data – the words are lines of `texts/<language>.mf2` (the one place they are written, packed
-//! by `pack-texts`); this object reads what the host hands in and builds the answer a text library asks for. The shipped
-//! words that `fs-document` carries as a fallback are replaced by these (define once, refer).
+//! Pattern: Value Object – the two generic words as `Line`s (all languages inside); the host builds them from its one text
+//! catalog by the names `mention.hidden` and `mention.gone` (`generic_hidden`, `generic_gone`) and hands them in. Nothing is
+//! parsed here, no language is fixed here (define once, refer). They replace the fallback words that `fs-document` carries.
 
 use fs_document::NobodySees;
-use fs_types::{BasicValue, CheckedName, Language, Line, Text};
-
-use crate::WordKey;
+use fs_types::Line;
 
 /// Pattern: Value Object – the generic words for a target the reader may not see and for a deleted one, in every language
-/// of the sources. The English one is also the untagged value.
+/// the host has.
 #[derive(Clone, Debug)]
 pub struct SharedWords {
     hidden: Line,
     gone: Line,
 }
 
-/// The value of `key` in one MF2 source (`id = text` at the start of a line); `None` = no such word or no usable text.
-fn value_of(source: &str, key: &WordKey) -> Option<Text> {
-    let prefix = format!("{} = ", key.as_str());
-    source
-        .lines()
-        .find_map(|line| line.strip_prefix(prefix.as_str()))
-        .and_then(|text| Text::parse(text.trim()).ok())
-}
-
 impl SharedWords {
-    /// Read the words of `(language, text of its MF2 file)` pairs. A language that lacks a word adds none for it.
+    /// The words as the host built them from its text catalog.
     #[must_use]
-    pub fn read(sources: &[(Language, &str)]) -> Self {
-        let mut words = Self {
-            hidden: Line::default(),
-            gone: Line::default(),
-        };
-        for (language, source) in sources {
-            for (key, line) in [
-                (WordKey::hidden(), &mut words.hidden),
-                (WordKey::gone(), &mut words.gone),
-            ] {
-                let Some(text) = value_of(source, &key) else {
-                    continue;
-                };
-                if Language::parse("en").as_ref() == Ok(language) {
-                    line.set(None, text.clone());
-                }
-                line.set(Some(language.clone()), text);
-            }
-        }
-        words
+    pub fn new(hidden: Line, gone: Line) -> Self {
+        Self { hidden, gone }
     }
 
     /// The word for a target the reader may not see.

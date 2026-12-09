@@ -5,7 +5,7 @@
 //! "gone": "mention.gone.location" }`); a new module adds its word by data, no code here changes. The kind of the word is the
 //! `object` of the same `kinds[]` entry. The catalog is the one place that knows the words (define once).
 
-use fs_types::{CheckedName, KindKey, PartName, TypeProblem, ValueKindName};
+use fs_types::{CheckedName, KindKey, ObjectName, PartName, TypeProblem, ValueKindName};
 use serde_json::Value;
 
 /// Why a declared word is refused. Each a value of its own.
@@ -22,65 +22,30 @@ pub enum MentionWordProblem {
     NoObject,
     /// The word or alias is already the word of another kind.
     Taken(KindKey),
+    /// The kind already has a word (one word per kind, whatever the install order).
+    KindTaken(ValueKindName),
+    /// An alias is the module's own word.
+    AliasIsWord(KindKey),
+    /// An alias is given twice.
+    AliasTwice(KindKey),
 }
 
-/// Pattern: Value Object – the key of a word of the shared set (`mention.hidden`, `mention.gone.location`): lower case
-/// letters, digits and `-`, in parts separated by `.`, no empty part.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct WordKey(String);
-
-/// The longest key, in bytes.
-const WORD_KEY_MAX: usize = 96;
-
-impl WordKey {
-    /// The generic word for a target the reader may not see.
-    ///
-    /// # Panics
-    /// Never: the key has its form (tested).
-    #[must_use]
-    pub fn hidden() -> Self {
-        Self::parse("mention.hidden").expect("a word key")
-    }
-
-    /// The generic word for a deleted target.
-    ///
-    /// # Panics
-    /// Never: the key has its form (tested).
-    #[must_use]
-    pub fn gone() -> Self {
-        Self::parse("mention.gone").expect("a word key")
-    }
+/// The generic word for a target the reader may not see.
+///
+/// # Panics
+/// Never: the name has its form (tested).
+#[must_use]
+pub fn generic_hidden() -> ObjectName {
+    ObjectName::parse("mention.hidden").expect("an object name")
 }
 
-impl CheckedName for WordKey {
-    fn parse(text: &str) -> Result<Self, TypeProblem> {
-        if text.is_empty() {
-            return Err(TypeProblem::Empty);
-        }
-        if text.len() > WORD_KEY_MAX {
-            return Err(TypeProblem::TooLong);
-        }
-        let part = |p: &str| {
-            p.bytes().next().is_some_and(|b| b.is_ascii_lowercase())
-                && p.bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        };
-        if text.split('.').all(part) {
-            Ok(Self(text.to_owned()))
-        } else {
-            Err(TypeProblem::Character)
-        }
-    }
-
-    fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl std::fmt::Display for WordKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
+/// The generic word for a deleted target.
+///
+/// # Panics
+/// Never: the name has its form (tested).
+#[must_use]
+pub fn generic_gone() -> ObjectName {
+    ObjectName::parse("mention.gone").expect("an object name")
 }
 
 /// Pattern: Value Object – the mention word of one kind: what is typed after `@`, the filter field of the owner, the
@@ -91,8 +56,8 @@ pub struct MentionWord {
     kind: ValueKindName,
     filter: Option<PartName>,
     aliases: Vec<KindKey>,
-    hidden: Option<WordKey>,
-    gone: Option<WordKey>,
+    hidden: Option<ObjectName>,
+    gone: Option<ObjectName>,
 }
 
 fn text_at<'a>(entry: &'a Value, key: &'static str) -> Result<Option<&'a str>, MentionWordProblem> {
@@ -133,16 +98,24 @@ impl MentionWord {
         read.filter = text_at(mention, "filter")?.map(name).transpose()?;
         read.hidden = text_at(mention, "hidden")?.map(name).transpose()?;
         read.gone = text_at(mention, "gone")?.map(name).transpose()?;
-        for alias in mention
-            .get("aliases")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let alias = alias
-                .as_str()
-                .ok_or(MentionWordProblem::NotText("aliases"))?;
-            read.aliases.push(name(alias)?);
+        let aliases = match mention.get("aliases") {
+            None => &[][..],
+            Some(Value::Array(list)) => list,
+            Some(_) => return Err(MentionWordProblem::NotText("aliases")),
+        };
+        for alias in aliases {
+            let alias: KindKey = name(
+                alias
+                    .as_str()
+                    .ok_or(MentionWordProblem::NotText("aliases"))?,
+            )?;
+            if alias == read.word {
+                return Err(MentionWordProblem::AliasIsWord(alias));
+            }
+            if read.aliases.contains(&alias) {
+                return Err(MentionWordProblem::AliasTwice(alias));
+            }
+            read.aliases.push(alias);
         }
         Ok(Some(read))
     }
@@ -173,14 +146,14 @@ impl MentionWord {
 
     /// The owner's word for a hidden target; the generic one when the owner declares none.
     #[must_use]
-    pub fn hidden(&self) -> WordKey {
-        self.hidden.clone().unwrap_or_else(WordKey::hidden)
+    pub fn hidden(&self) -> ObjectName {
+        self.hidden.clone().unwrap_or_else(generic_hidden)
     }
 
     /// The owner's word for a deleted target; the generic one when the owner declares none.
     #[must_use]
-    pub fn gone(&self) -> WordKey {
-        self.gone.clone().unwrap_or_else(WordKey::gone)
+    pub fn gone(&self) -> ObjectName {
+        self.gone.clone().unwrap_or_else(generic_gone)
     }
 
     fn answers_to(&self, word: &KindKey) -> bool {
@@ -188,7 +161,7 @@ impl MentionWord {
     }
 }
 
-/// Pattern: Registry – every mention word of the installed modules. A word or alias belongs to one kind only.
+/// Pattern: Registry – every mention word of the installed modules. A word or alias belongs to one kind only, and a kind has one word.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MentionWords {
     words: Vec<MentionWord>,
@@ -204,8 +177,12 @@ impl MentionWords {
     /// Add one word.
     ///
     /// # Errors
-    /// `Taken`: the word or an alias is already the word of another kind (the catalog is not changed then).
+    /// `KindTaken`: the kind has a word already; `Taken`: the word or an alias is already the word of another kind
+    /// (the catalog is not changed then).
     pub fn add(&mut self, word: MentionWord) -> Result<(), MentionWordProblem> {
+        if self.of_kind(&word.kind).is_some() {
+            return Err(MentionWordProblem::KindTaken(word.kind));
+        }
         for own in std::iter::once(&word.word).chain(&word.aliases) {
             if self.words.iter().any(|w| w.answers_to(own)) {
                 return Err(MentionWordProblem::Taken(own.clone()));
@@ -258,15 +235,15 @@ impl MentionWords {
     /// The word key for a hidden target, chosen by the kind STORED in the mention (never by asking whether the target
     /// exists, so hidden and unknown give the same word): the owner's, else the generic one.
     #[must_use]
-    pub fn hidden_for(&self, kind: &ValueKindName) -> WordKey {
+    pub fn hidden_for(&self, kind: &ValueKindName) -> ObjectName {
         self.of_kind(kind)
-            .map_or_else(WordKey::hidden, MentionWord::hidden)
+            .map_or_else(generic_hidden, MentionWord::hidden)
     }
 
     /// The word key for a deleted target, by the stored kind: the owner's, else the generic one.
     #[must_use]
-    pub fn gone_for(&self, kind: &ValueKindName) -> WordKey {
+    pub fn gone_for(&self, kind: &ValueKindName) -> ObjectName {
         self.of_kind(kind)
-            .map_or_else(WordKey::gone, MentionWord::gone)
+            .map_or_else(generic_gone, MentionWord::gone)
     }
 }

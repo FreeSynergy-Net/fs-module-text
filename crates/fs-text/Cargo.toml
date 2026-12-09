@@ -25,5 +25,6 @@ serde_json = "1"
 # The kit rows of `catalog/commands.json` and the function sets they are held against.
 fs-module = { version = "0.6.8", registry = "freesynergy" }
 fs-interfaces = { version = "0.6.8", registry = "freesynergy" }
+fs-components-words = { version = "0.4", registry = "freesynergy" }
 fs-components-mf2 = { version = "0.4", registry = "freesynergy", features = ["compile"] }
 fs-types = { version = "0.1.8", registry = "freesynergy", features = ["serde", "conformance"] }

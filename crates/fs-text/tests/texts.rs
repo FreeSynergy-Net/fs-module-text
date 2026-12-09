@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use fs_components_mf2::{Source, check_pairs};
-use fs_text::{DocumentType, PageType, WordKey};
+use fs_text::{DocumentType, PageType, generic_gone, generic_hidden};
 use fs_types::DescribesType as _;
 
 const EN: &str = include_str!("../../../texts/en.mf2");
@@ -51,7 +51,7 @@ fn labels() -> BTreeSet<String> {
         }
     }
     // the shared words of a mention (the common set of this module)
-    out.extend([WordKey::hidden().to_string(), WordKey::gone().to_string()]);
+    out.extend([generic_hidden().to_string(), generic_gone().to_string()]);
     out
 }
 

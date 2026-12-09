@@ -17,5 +17,7 @@ mod shipped_words;
 pub use describe::{DOCUMENT, DocumentType, PAGE, PROGRAM, PageType, type_registry};
 pub use inline_kind::InlineTextKind;
 pub use kinds::TextKinds;
-pub use mention_words::{MentionWord, MentionWordProblem, MentionWords, WordKey};
+pub use mention_words::{
+    MentionWord, MentionWordProblem, MentionWords, generic_gone, generic_hidden,
+};
 pub use shipped_words::SharedWords;

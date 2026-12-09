@@ -2,9 +2,13 @@
 //!
 //! Pattern: Scenario test.
 
+use fs_components_mf2::{Mf2Texts, Source};
+use fs_components_words::Locale;
 use fs_document::{Inline, InlineText, Mark, MentionValue, Text};
-use fs_text::{MentionWordProblem, MentionWords, SharedWords, WordKey};
-use fs_types::{BasicValue, CheckedName, KindKey, Language, RecordAddress, ValueKindName};
+use fs_text::{MentionWordProblem, MentionWords, SharedWords, generic_gone, generic_hidden};
+use fs_types::{
+    BasicValue, CheckedName, KindKey, Language, Line, ObjectName, RecordAddress, ValueKindName,
+};
 
 const PLACE: &str = r#"{ "kinds": [ { "kind": "place", "sets": [], "object": "Location",
   "mention": { "word": "place", "filter": "locationTypes", "aliases": ["maps"],
@@ -49,7 +53,7 @@ fn a_word_is_read_from_the_data_of_its_module() {
 #[test]
 fn the_word_for_hidden_and_deleted_follows_the_stored_kind_only() {
     let words = catalog();
-    let own = |s: &str| WordKey::parse(s).unwrap();
+    let own = |s: &str| ObjectName::parse(s).unwrap();
     assert_eq!(
         words.hidden_for(&kind("Location")),
         own("mention.hidden.location")
@@ -59,9 +63,9 @@ fn the_word_for_hidden_and_deleted_follows_the_stored_kind_only() {
         own("mention.gone.location")
     );
     // a kind that declares none, and a kind of a module that is not installed: the same generic word
-    assert_eq!(words.hidden_for(&kind("Person")), WordKey::hidden());
-    assert_eq!(words.hidden_for(&kind("Unknown")), WordKey::hidden());
-    assert_eq!(words.gone_for(&kind("Unknown")), WordKey::gone());
+    assert_eq!(words.hidden_for(&kind("Person")), generic_hidden());
+    assert_eq!(words.hidden_for(&kind("Unknown")), generic_hidden());
+    assert_eq!(words.gone_for(&kind("Unknown")), generic_gone());
 }
 
 #[test]
@@ -102,12 +106,85 @@ fn a_bad_declaration_is_refused_with_its_reason() {
     assert_eq!(words.add_declaration("{}"), Ok(()), "no `kinds` = none");
 }
 
+fn refused(json: &str) -> MentionWordProblem {
+    let mut words = catalog();
+    let before = words.clone();
+    let problem = words.add_declaration(json).unwrap_err();
+    assert_eq!(words, before, "all or none");
+    problem
+}
+
+#[test]
+fn a_kind_has_one_word_whatever_the_install_order() {
+    let second = r#"{ "kinds": [ { "kind": "site", "object": "Location", "mention": { "word": "site" } } ] }"#;
+    assert_eq!(
+        refused(second),
+        MentionWordProblem::KindTaken(kind("Location"))
+    );
+    // the same kind twice inside one declaration, and nothing of it is kept
+    let twice = r#"{ "kinds": [ { "kind": "a", "object": "A", "mention": { "word": "aa" } },
+      { "kind": "b", "object": "A", "mention": { "word": "bb" } } ] }"#;
+    assert_eq!(refused(twice), MentionWordProblem::KindTaken(kind("A")));
+    assert_eq!(
+        catalog().of_kind(&kind("Location")).unwrap().word(),
+        &key("place")
+    );
+}
+
+#[test]
+fn aliases_are_a_list_of_distinct_words_other_than_the_word() {
+    let wrap = |aliases: &str| {
+        format!(
+            r#"{{ "kinds": [ {{ "kind": "a", "object": "A", "mention": {{ "word": "aa", "aliases": {aliases} }} }} ] }}"#
+        )
+    };
+    assert_eq!(
+        refused(&wrap(r#""bb""#)),
+        MentionWordProblem::NotText("aliases")
+    );
+    assert_eq!(
+        refused(&wrap("[3]")),
+        MentionWordProblem::NotText("aliases")
+    );
+    assert_eq!(
+        refused(&wrap(r#"["aa"]"#)),
+        MentionWordProblem::AliasIsWord(key("aa"))
+    );
+    assert_eq!(
+        refused(&wrap(r#"["bb", "bb"]"#)),
+        MentionWordProblem::AliasTwice(key("bb"))
+    );
+}
+
+/// What the host does: the line of one text id, all languages of its catalog.
+fn line_of(id: &str, sources: &[Source]) -> Line {
+    let mut line = Line::default();
+    for (tag, language) in [("en", None), ("en", Some("en")), ("de", Some("de"))] {
+        let texts = Mf2Texts::new(sources, &Locale::parse(tag).unwrap());
+        let text = fs_types::Text::parse(&texts.plain(id)).unwrap();
+        line.set(language.map(|l| Language::parse(l).unwrap()), text);
+    }
+    line
+}
+
 #[test]
 fn the_shared_words_come_from_the_texts_of_the_module() {
     let en = include_str!("../../../texts/en.mf2");
     let de = include_str!("../../../texts/de.mf2");
-    let lang = |s: &str| Language::parse(s).unwrap();
-    let shared = SharedWords::read(&[(lang("en"), en), (lang("de"), de)]);
+    let sources = [
+        Source {
+            language: "en",
+            text: en,
+        },
+        Source {
+            language: "de",
+            text: de,
+        },
+    ];
+    let shared = SharedWords::new(
+        line_of(generic_hidden().as_str(), &sources),
+        line_of(generic_gone().as_str(), &sources),
+    );
 
     // a text with a mention of a target nobody sees, drawn with the module's words (German chain)
     let address = RecordAddress::parse(
