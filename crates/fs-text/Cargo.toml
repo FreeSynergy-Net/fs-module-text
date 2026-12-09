@@ -15,7 +15,7 @@ name = "fs_text"
 [dependencies]
 # The one text model: `InlineText`, `MentionValue`, `to_whole`/`from_whole`, the shared words (`NobodySees`).
 # Not in the registry yet: the tag of the lib (one source).
-fs-document = { git = "https://github.com/FreeSynergy-Net/fs-lib-document", tag = "v0.0.1" }
+fs-document = { version = "0.0.1", registry = "freesynergy" }
 # `ValueKind`, `ChecksWhole`, `AllowedMarks`, `Targets`, `RecordAddress`, the type description.
 fs-types = { version = "0.1.8", registry = "freesynergy", features = ["serde"] }
 # `kinds[].mention` of `commands.json` is read as JSON text.

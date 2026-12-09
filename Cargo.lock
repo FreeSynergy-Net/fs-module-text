@@ -225,7 +225,8 @@ checksum = "c909c7b143cc35ee4b0ea06e97e8ad8adc646566f77bd29aa78713f7b7ad3986"
 [[package]]
 name = "fs-document"
 version = "0.0.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-lib-document?tag=v0.0.1#302521a92f61a2db991738f1a9d6ab03c4a74898"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "86da9855ce7de33a85d92747c4e999ceebc03436a4767bc6257382b6baab22d4"
 dependencies = [
  "fs-types",
  "pulldown-cmark",
