@@ -1,0 +1,7 @@
+# Words of the text module (Unicode MessageFormat 2). Source of truth; `fs-release pack-texts` packs it.
+text.document = Document
+text.page = Page
+text.name = Name
+text.summary = Summary
+mention.hidden = hidden
+mention.gone = deleted

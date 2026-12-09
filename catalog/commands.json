@@ -1,0 +1,15 @@
+{
+  "module": "text",
+  "version": "0.1.0",
+  "contract": "text",
+  "contract_version": "0.1.0",
+  "scope": "own-contract",
+  "form_source_level": 2,
+  "provides": ["documents"],
+  "requires": [],
+  "kinds": [
+    { "kind": "document", "sets": [], "object": "Document" },
+    { "kind": "page", "sets": [], "object": "Page" }
+  ],
+  "commands": []
+}

@@ -1,0 +1,29 @@
+[package]
+name = "fs-text"
+description = "FreeSynergy module text: the value kind InlineText (one paragraph, text and marks, checked by the data of the field that holds it), the mention words of the modules, and the declared types Document and Page"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[lib]
+name = "fs_text"
+
+[dependencies]
+# The one text model: `InlineText`, `MentionValue`, `to_whole`/`from_whole`, the shared words (`NobodySees`).
+# Not in the registry yet: the tag of the lib (one source).
+fs-document = { git = "https://github.com/FreeSynergy-Net/fs-lib-document", tag = "v0.0.1" }
+# `ValueKind`, `ChecksWhole`, `AllowedMarks`, `Targets`, `RecordAddress`, the type description.
+fs-types = { version = "0.1.8", registry = "freesynergy", features = ["serde"] }
+# `kinds[].mention` of `commands.json` is read as JSON text.
+serde_json = "1"
+
+[dev-dependencies]
+# The kit rows of `catalog/commands.json` and the function sets they are held against.
+fs-module = { version = "0.6.8", registry = "freesynergy" }
+fs-interfaces = { version = "0.6.8", registry = "freesynergy" }
+fs-components-mf2 = { version = "0.4", registry = "freesynergy", features = ["compile"] }
+fs-types = { version = "0.1.8", registry = "freesynergy", features = ["serde", "conformance"] }
