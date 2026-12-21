@@ -7,7 +7,7 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 21.12. Security tests for the new module · rights per command, a bot refused on a human-only command, sender taken from the connection, never from an argument
 - [ ] 21.12. Text match and text replace (to proposal) with a pattern standard behind one trait · Literal, whole-name and regex variants as objects, not a mode switch
 - [ ] 21.12. Text module for writers (fs-writers): first inventory of fs-texts and fs-lib-document, then packages; AS2 including look; not before the 0.6.0 ports · open
-- [ ] 21.12. Text object module release · The text object module (code, no tag) is to be released as it is
+- [x] 21.12. Text object module release (library `fs-text` 0.1.0, 22.12.2026; no service yet, not in the registry) · The text object module (code, no tag) is to be released as it is
 - [ ] 21.12. Add documents-wikis to the cut with the text module · Cut must be updated
 - [ ] 21.12. Documents rename · fs-module-document becomes fs-module-text (decision 97) · proposed repo: fs-module-text
 - [ ] 21.12. One text module for documents, editors and wikis · Editors load another language (code colour, code completion); wikis have read and edit mode (unlock)
