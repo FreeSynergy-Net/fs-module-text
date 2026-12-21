@@ -13,3 +13,6 @@ Open items for this repo. Done = tick the line in the same commit that does the 
 - [ ] 21.12. One text module for documents, editors and wikis · Editors load another language (code colour, code completion); wikis have read and edit mode (unlock)
 - [ ] 21.12. Packages A0 to A4 · show what is there first, in the layered cut · proposed repo: fs-module-text
 - [ ] 21.12. Wiki program: text module contract and capability are missing (placeholder id), the same gap as the documents program · proposed repo: fs-module-text
+- [ ] 21.12. Calendar name form (TX-CAL) · Build after the current step; needs TX-1 and TX-4.
+- [ ] 21.12. Text module WR-1 and MT-1c · Land MT-1c; WR-1 (ModuleRead and ModuleCore on the module kit, Document and Page names, backlinks via the door, Markdown import and export) must come before MT-3 and MT-5; review cards include DeclaredKind lacking a mention.
+- [ ] 21.12. Text object addendum TA-1, TA-2, TA-3 and TA-7 · TA-1 (contract), TA-2 and TA-3, and TA-7 (XLIFF and PO) after reading the XLIFF 2 specification and the other crates.
